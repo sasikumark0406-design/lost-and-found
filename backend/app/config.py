@@ -1,10 +1,15 @@
 """Application configuration loaded from environment variables."""
 
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _is_vercel_runtime() -> bool:
+    return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 
 class Settings(BaseSettings):
@@ -15,7 +20,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     host: str = "0.0.0.0"
     port: int = 8000
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "https://lost-and-found-frontend-alpha-seven.vercel.app"
+    )
     max_upload_size_mb: int = 5
     upload_dir: str = "uploads"
 
@@ -69,7 +77,9 @@ class Settings(BaseSettings):
 
     @property
     def upload_path(self) -> Path:
-        """Resolved directory path for local upload fallback."""
+        """Resolved directory path for local upload fallback (uses /tmp on Vercel)."""
+        if _is_vercel_runtime():
+            return Path("/tmp/uploads")
         base_dir = Path(__file__).resolve().parent.parent
         path = Path(self.upload_dir)
         return path if path.is_absolute() else base_dir / path

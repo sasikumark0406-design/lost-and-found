@@ -1,10 +1,16 @@
 """FastAPI application entry point for The Lost & Found Detective (Part 2)."""
 
 from contextlib import asynccontextmanager
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+
+# Ensure Hugging Face / Torch caches write to writable /tmp on Vercel Functions
+if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+    os.environ.setdefault("HF_HOME", "/tmp/hf_cache")
+    os.environ.setdefault("TORCH_HOME", "/tmp/torch_cache")
 
 from app.config import get_settings
 from app.routes import (
